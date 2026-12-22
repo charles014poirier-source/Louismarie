@@ -4,13 +4,28 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/build-content.mjs",
     "build": "next build",
+    "prebuild": "node scripts/build-content.mjs",
+    "images": "node scripts/optimize-images.mjs",
+    "check:supabase": "node scripts/check-supabase.mjs",
+    "gen:types": "npx --yes supabase@3 gen types typescript --project-id kdpruwqxvwhmobqhfkhv --schema public > types/supabase.generated.ts",
+    "migrate:images": "node --import tsx scripts/migrate-images.ts",
+    "migrate:content": "node --import tsx scripts/migrate-content.ts",
+    "fix:theatre-card": "node --import tsx scripts/fix-theatre-card.ts",
+    "preflight": "node --import tsx scripts/preflight-migration.ts",
+    "verify:migration": "node --import tsx scripts/verify-migration.ts",
+    "check:publisher": "node --import tsx scripts/check-publisher.ts",
+    "check:output": "node --import tsx scripts/check-public-output.ts",
+    "test": "node scripts/optimize-images.mjs && node --import tsx --test tests/*.test.ts",
     "start": "next start",
+    "serve": "node scripts/serve-export.mjs",
     "lint": "next lint"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "clsx": "^2.1.1",
-    "embla-carousel-react": "^8.5.1",
     "framer-motion": "^11.15.0",
     "lucide-react": "^1.16.0",
     "next": "^15.1.4",
@@ -24,7 +39,10 @@
     "@types/react-dom": "^19.0.2",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
+    "sharp": "^0.34.5",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "tsx": "^4.23.16",
+    "typescript": "^5.7.2",
+    "zod": "^4.6.7"
   }
 }

@@ -17,9 +17,11 @@ export type AnimationType =
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
+  /** Attente avant le début de l'animation, en millisecondes. À garder courte : 300 ms au maximum. */
   delay?: number;
   threshold?: number;
   animation?: AnimationType;
+  /** Durée de l'animation, en millisecondes. */
   duration?: number;
 }
 
@@ -71,12 +73,21 @@ export default function ScrollReveal({
   delay = 0,
   threshold = 0.1,
   animation = 'fade-up',
-  duration = 1000,
+  duration = 700,
 }: ScrollRevealProps) {
   const [isVisible, setIsVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    // Quand l'utilisateur demande moins de mouvement, le contenu apparaît directement.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -87,16 +98,8 @@ export default function ScrollReveal({
       { threshold, rootMargin: '0px 0px -50px 0px' }
     );
 
-    const currentRef = ref.current;
-    if (currentRef) {
-      observer.observe(currentRef);
-    }
-
-    return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef);
-      }
-    };
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [threshold]);
 
   const classes = animationClasses[animation];
@@ -105,11 +108,13 @@ export default function ScrollReveal({
     <div
       ref={ref}
       className={cn(
-        `transition-all duration-[${duration}ms] ease-out`,
+        'transition-[opacity,transform,filter] ease-out',
         isVisible ? classes.to : classes.from,
         className
       )}
-      style={{ transitionDelay: `${delay}ms` }}
+      // La durée passe par un style : une classe Tailwind construite dynamiquement
+      // (`duration-[${duration}ms]`) n'est jamais générée.
+      style={{ transitionDuration: `${duration}ms`, transitionDelay: `${delay}ms` }}
     >
       {children}
     </div>

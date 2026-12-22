@@ -1,151 +1,69 @@
-# Louis-Marie Audubert - Site Vitrine
+# Louis-Marie Audubert — Site vitrine
 
 Site officiel de Louis-Marie Audubert, acteur et musicien français.
 
-## 🚀 Tech Stack
+## Stack
 
-- **Next.js 15** (App Router)
-- **TypeScript**
-- **Tailwind CSS**
-- **Framer Motion** (animations)
-- **React 19**
+- Next.js 15 (App Router), export statique dans `out/`
+- TypeScript, Tailwind CSS
+- Hébergement : Cloudflare Pages
 
-## 📦 Installation
+## Commandes
 
 ```bash
-# Installer les dépendances
 npm install
-
-# Lancer le serveur de développement
-npm run dev
-
-# Build pour production
-npm run build
-
-# Exporter pour déploiement statique
-npm run build
+npm run dev      # serveur de développement (http://localhost:3000)
+npm run build    # génère les images, puis exporte le site dans out/
+npm run images   # régénère uniquement les variantes d'images
 ```
 
-Le site sera disponible sur [http://localhost:3000](http://localhost:3000).
+`npm run dev` et `npm run build` commencent par `scripts/optimize-images.mjs`
+(scripts `predev` et `prebuild`) : le site ne peut pas se construire sans les images générées.
 
-## 📁 Structure du Projet
+## Structure
 
 ```
-├── app/                    # Pages Next.js (App Router)
-│   ├── bio/               # Page biographie
-│   ├── cinema/            # Page cinéma
-│   ├── theatre/           # Page théâtre
-│   ├── musique/           # Page musique
-│   ├── photos/            # Page galerie photo
-│   └── infos/             # Page contact & actualités
-├── components/            # Composants réutilisables
-│   ├── Header.tsx        # Navigation principale
-│   ├── Footer.tsx        # Pied de page
-│   ├── PageHeader.tsx    # En-tête de page
-│   ├── Section.tsx       # Wrapper de section
-│   ├── Card.tsx          # Carte cliquable
-│   ├── Timeline.tsx      # Timeline filmographie/théâtre
-│   ├── GalleryGrid.tsx   # Grille galerie photo
-│   ├── Lightbox.tsx      # Lightbox photo
-│   ├── EmbedPlayer.tsx   # Lecteurs embed (YouTube, Spotify, etc.)
-│   ├── Badge.tsx         # Badge/tag
-│   └── CTA.tsx           # Bouton d'action
-├── data/                 # Données centralisées
-│   └── profile.ts        # Toutes les données du site
-└── public/               # Assets statiques
+app/                      # Pages (une par rubrique) et mise en page
+components/               # Composants réutilisables
+data/profile.ts           # Tout le contenu du site
+assets/images/            # Originaux des images, hors dossier public
+scripts/optimize-images.mjs
+lib/image-loader.js       # Sert la variante d'image adaptée à l'écran
+lib/contact.ts            # Envoi du formulaire de contact
+public/_headers           # Règles de cache (Cloudflare Pages)
 ```
 
-## 🎨 Design System
+## Contenu
 
-Le site utilise le style **"Midnight Editorial"** avec :
+Tout le contenu modifiable vit dans `data/profile.ts`, section par section :
+identité et biographie, coordonnées, filmographie, théâtre, musique, photos.
+C'est le seul fichier à modifier pour changer un texte, une date ou une photo.
+Il servira de modèle au découpage des tables Supabase.
 
-- **Couleurs :**
-  - Background primaire : `#050505` (Deep Black)
-  - Background secondaire : `#0a0a0a` (Vantablack)
-  - Foreground/Text : `#FFFFFF` (Pure White)
-  - Accent Gold : `#DC965A`
-  - Grays : `#242325`, `#B3B3B3`, `#C8C8C8`
+## Images
 
-- **Typographie :**
-  - Display : 'Clash Display' (titres)
-  - Body : 'Inter' (texte)
+- Les originaux sont rangés dans `assets/images/`, par catégorie, avec des noms sans espaces ni accents.
+- Dans le contenu, une image est désignée par son chemin logique : `/images/portraits/portrait-mer.jpg`.
+- À chaque lancement, plusieurs largeurs en WebP sont générées dans `public/img/` et décrites dans
+  `data/image-manifest.json`. Les deux sont ignorés par git.
+- Un recadrage peut être défini par image dans `CROPS` (`scripts/optimize-images.mjs`).
 
-- **Animations :**
-  - Reveal-up : `cubic-bezier(0.22, 1, 0.36, 1)`, 1s
-  - Hover scale : 5-10% sur 2s
+La procédure pas à pas pour ajouter une photo se trouve dans « COMMENT AJOUTER VOS IMAGES.md ».
 
-## 📝 Contenu
+## Formulaire de contact
 
-Toutes les données sont centralisées dans `data/profile.ts`. Pour modifier le contenu :
+- Sans configuration, le formulaire prépare un e-mail dans le logiciel de messagerie du visiteur.
+  Il n'affiche jamais de faux « message envoyé ».
+- Pour un envoi réel, définir `NEXT_PUBLIC_CONTACT_ENDPOINT` avec l'adresse d'une Supabase Edge Function
+  (`https://<projet>.supabase.co/functions/v1/contact`). Elle reçoit en POST un JSON `{ name, email, message }`
+  et doit répondre avec un code 2xx. Seules les adresses https en `*.supabase.co` sont acceptées (`lib/contact.ts`).
 
-1. Ouvrir `data/profile.ts`
-2. Modifier les objets correspondants (bio, cinema, theatre, music, etc.)
-3. Les changements se reflètent automatiquement sur toutes les pages
-
-## 🖼️ Images
-
-Les images utilisent Unsplash en placeholder. Pour les remplacer :
-
-1. Ajouter vos images dans `public/images/`
-2. Mettre à jour les URLs dans `data/profile.ts`
-3. Optimiser les images (format WebP recommandé)
-
-## 🚢 Déploiement
-
-Le site est configuré pour un export statique :
+## Déploiement
 
 ```bash
 npm run build
-# Le dossier 'out' contient le site statique
+npx wrangler pages deploy out
 ```
 
-**Options de déploiement :**
-- Vercel (recommandé)
-- Netlify
-- GitHub Pages
-- Tout hébergeur de fichiers statiques
-
-## ♿ Accessibilité
-
-- Navigation clavier complète
-- Focus visible sur tous les éléments interactifs
-- Textes alternatifs sur les images
-- Contraste WCAG AA conforme
-- Structure sémantique HTML5
-
-## 📱 Responsive
-
-- Mobile-first approach
-- Navigation mobile avec menu hamburger
-- Grilles adaptatives
-- Images optimisées par breakpoint
-
-## 🎬 Composants Spécifiques
-
-### Timeline
-Utilisée pour la filmographie et les productions théâtrales avec images et catégories.
-
-### GalleryGrid
-Grille responsive avec filtres par catégorie et lightbox intégrée.
-
-### EmbedPlayer
-Supporte YouTube, Vimeo, Spotify et SoundCloud.
-
-## 🔧 Personnalisation
-
-### Couleurs
-Modifier dans `tailwind.config.ts` :
-```typescript
-colors: {
-  'lma-dark': '#242325',
-  'lma-gold': '#DC965A',
-  // ...
-}
-```
-
-### Polices
-Ajouter dans `app/layout.tsx` et `tailwind.config.ts`
-
-## 📄 Licence
-
-Propriété de Louis-Marie Audubert. Tous droits réservés.
+L'adresse publique utilisée pour les balises canoniques, Open Graph et le sitemap est
+`https://louismarie.pages.dev`. Elle se remplace avec la variable `NEXT_PUBLIC_SITE_URL`.

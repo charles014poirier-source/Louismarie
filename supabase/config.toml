@@ -1,0 +1,10 @@
+# Configuration des fonctions, telle que déployée (archive du 17 décembre 2026).
+# - `publish` : la passerelle Supabase vérifie le jeton de session de l'administrateur.
+# - `deploy-status` : appelée par GitHub Actions sans jeton Supabase ; l'authentification est
+#   la signature HMAC de l'appel. À déployer avec `--no-verify-jwt`.
+
+[functions.publish]
+verify_jwt = true
+
+[functions.deploy-status]
+verify_jwt = false

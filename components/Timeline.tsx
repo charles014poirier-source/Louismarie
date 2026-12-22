@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 interface TimelineItem {
   year: string;
   title: string;
@@ -18,20 +20,22 @@ export default function Timeline({ items, showImages = false }: TimelineProps) {
       {items.map((item, index) => (
         <div
           key={index}
-          className="group relative border-l border-white/10 pl-8 transition-all hover:border-lma-gold/50"
+          className="group relative border-l border-white/10 pl-8 transition-colors hover:border-lma-gold/50"
         >
           {/* Year marker */}
           <div className="absolute -left-1.5 top-2 h-3 w-3 rounded-full bg-lma-dark transition-colors group-hover:bg-lma-gold" />
 
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
+          <div className="flex items-start gap-6">
             {/* Image */}
             {showImages && item.image && (
-              <div className="lg:w-48 flex-shrink-0">
-                <div className="aspect-[4/3] overflow-hidden rounded-[2px] bg-lma-dark">
-                  <img
+              <div className="w-20 flex-shrink-0 sm:w-24">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-[2px] bg-lma-dark">
+                  <Image
                     src={item.image}
-                    alt={item.title}
-                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                    alt={`Affiche : ${item.title}`}
+                    fill
+                    className="object-contain"
+                    sizes="96px"
                   />
                 </div>
               </div>

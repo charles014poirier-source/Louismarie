@@ -10,10 +10,12 @@ export default function EmbedPlayer({ type, videoId, url, title }: EmbedPlayerPr
     return (
       <div className="aspect-video overflow-hidden rounded-[2px]">
         <iframe
-          src={`https://www.youtube.com/embed/${videoId}`}
-          title={title || 'YouTube video player'}
+          // Domaine « nocookie » : le lecteur ne dépose pas de cookies de suivi avant la lecture.
+          src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+          title={title || 'Lecteur YouTube'}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
+          loading="lazy"
           className="h-full w-full border-0"
         />
       </div>
@@ -25,9 +27,10 @@ export default function EmbedPlayer({ type, videoId, url, title }: EmbedPlayerPr
       <div className="aspect-video overflow-hidden rounded-[2px]">
         <iframe
           src={`https://player.vimeo.com/video/${videoId}`}
-          title={title || 'Vimeo video player'}
+          title={title || 'Lecteur Vimeo'}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
+          loading="lazy"
           className="h-full w-full border-0"
         />
       </div>
@@ -39,7 +42,7 @@ export default function EmbedPlayer({ type, videoId, url, title }: EmbedPlayerPr
       <div className="rounded-[2px]">
         <iframe
           src={url}
-          title={title || 'Spotify player'}
+          title={title || 'Lecteur Spotify'}
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           loading="lazy"
           className="h-[352px] w-full rounded-[2px] border-0"
@@ -53,7 +56,8 @@ export default function EmbedPlayer({ type, videoId, url, title }: EmbedPlayerPr
       <div className="rounded-[2px]">
         <iframe
           src={url}
-          title={title || 'SoundCloud player'}
+          title={title || 'Lecteur SoundCloud'}
+          loading="lazy"
           className="h-[166px] w-full rounded-[2px] border-0"
         />
       </div>

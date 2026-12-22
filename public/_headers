@@ -1,0 +1,6 @@
+# Images générées : leur nom contient une empreinte du contenu, elles ne changent jamais.
+/img/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/og.jpg
+  Cache-Control: public, max-age=604800

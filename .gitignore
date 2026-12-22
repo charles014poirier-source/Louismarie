@@ -34,3 +34,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# générés au build par scripts/build-content.mjs (lancé par predev / prebuild)
+/public/img/
+/public/og.jpg
+/data/image-manifest.json
+# instantané du contenu venu de Supabase (ou de son aperçu local)
+/data/content.snapshot.ts
+# empreinte et état lu de l'instantané : restent sur la machine qui construit
+/data/snapshot-meta.json
+/data/snapshot-raw.json
+/public/build-info.json
+# module lu par les composants, écrit à chaque build (contenu statique ou instantané)
+/data/content.ts
+# dossier exporté par la vérification locale de la publication
+/release/
+# état local de l'outil de sécurité (sessions de travail, rien à versionner)
+/.mimosa/

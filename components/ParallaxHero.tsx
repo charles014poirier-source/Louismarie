@@ -2,25 +2,30 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import CTA from '@/components/CTA';
 import FloatingParticles from '@/components/FloatingParticles';
+import profile from '@/data/content';
+import { videoPageUrl } from '@/lib/video';
 
 /**
- * ParallaxHero - Hero section with parallax scrolling and floating particles
+ * ParallaxHero - Hero de l'accueil
  *
- * Features:
- * - Horizontal scrolling carousel with images side by side
- * - Parallax effect (15% scroll speed)
- * - Floating golden particles
- * - Reduced motion support
- * - Continuous auto-scroll
+ * - Défilement horizontal continu des portraits (`profile.heroImages`)
+ * - Effet de parallaxe au scroll (15 % de la vitesse de défilement)
+ * - Respect de `prefers-reduced-motion`
  */
+
+// Chaque image est large de `--img-w` (100 vw sur mobile, 60 vw à partir de md) et la piste
+// en contient trois séries : la translation d'un tiers de sa largeur boucle donc sans à-coup.
+const REPEATS = 3;
+
+// La bande-démo s'ouvre là où elle est hébergée ; sans identifiant reconnu, sur la page Cinéma,
+// qui la montre.
+const SHOWREEL_URL = videoPageUrl(profile.cinema.showreel.platform, profile.cinema.showreel.videoId);
+
 export default function ParallaxHero() {
-  const [scrollY, setScrollY] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const heroRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const parallaxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,76 +39,57 @@ export default function ParallaxHero() {
   useEffect(() => {
     if (reducedMotion) return;
 
-    let rafId: number;
+    let frame = 0;
 
+    // La parallaxe est écrite directement dans le style : aucun re-rendu React par image.
+    const update = () => {
+      frame = 0;
+      if (parallaxRef.current) {
+        parallaxRef.current.style.transform = `translateY(${window.scrollY * 0.15}px)`;
+      }
+    };
     const handleScroll = () => {
-      rafId = requestAnimationFrame(() => {
-        setScrollY(window.scrollY);
-      });
+      if (!frame) frame = requestAnimationFrame(update);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      if (rafId) cancelAnimationFrame(rafId);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, [reducedMotion]);
 
-  const parallaxOffset = reducedMotion ? 0 : scrollY * 0.15;
-
-  // Artistic images for actor/singer: theatre, music, performance
-  const artisticImages = [
-    '/Image/IMG_5066.jpg', // Portrait naturel
-    '/Image/IMG_3517.JPG', // Portrait principal Louis-Marie Audubert
-    '/Image/LMA-149-13x18 - copie.jpg', // Portrait artistique
-    '/Image/LMA-137-13x18.jpg', // Portrait studio
-    '/Image/IMG_5026.jpg', // Portrait dynamique
-  ];
-
-  // Duplicate images for seamless infinite scroll
-  // Need at least 3 sets for smooth looping
-  const duplicatedImages = [...artisticImages, ...artisticImages, ...artisticImages];
+  const images = Array.from({ length: REPEATS }, () => profile.heroImages).flat();
+  const originals = profile.heroImages.length;
 
   return (
-    <section
-      ref={heroRef}
-      className="relative h-screen flex items-center justify-center overflow-hidden pt-24 bg-black"
-    >
-      {/* Background with horizontal scrolling carousel */}
+    <section className="relative flex h-dvh items-center justify-center overflow-hidden pt-24 bg-black">
+      {/* Fond : portraits qui défilent */}
       <div className="absolute inset-0">
-        <div
-          className="absolute inset-0 will-change-transform"
-          style={{ transform: `translateY(${parallaxOffset}px)` }}
-        >
-          {/* Horizontal scrolling container */}
-          {/* Width: 300% means we have 3 complete sets of images (100% each) */}
+        <div ref={parallaxRef} className="absolute inset-0 will-change-transform">
           <div
-            ref={scrollContainerRef}
-            className={`flex h-full ${reducedMotion ? '' : 'animate-scroll-horizontal'}`}
-            style={{
-              width: '300%',
-            }}
+            className="animate-hero-marquee flex h-full [--duration:80s] [--img-w:100vw] md:[--duration:110s] md:[--img-w:60vw]"
+            style={{ width: `calc(var(--img-w) * ${images.length})` }}
           >
-            {duplicatedImages.map((image, index) => {
-              const originalIndex = (index % artisticImages.length);
-              const isThirdPosition = originalIndex === 2;
+            {images.map((image, index) => {
+              // Les séries 2 et 3 ne sont que la répétition de la première : décoratives.
+              const isRepeat = index >= originals;
 
               return (
                 <div
                   key={index}
-                  className="flex-shrink-0 w-1/5 md:w-1/5 h-full relative overflow-hidden"
-                  style={{ flex: '0 0 20%' }}
+                  className="relative h-full shrink-0 overflow-hidden"
+                  style={{ flex: '0 0 var(--img-w)' }}
                 >
                   <Image
-                    src={image}
-                    alt={`Louis-Marie Audubert ${index + 1}`}
+                    src={image.src}
+                    alt={isRepeat ? '' : image.alt}
+                    aria-hidden={isRepeat || undefined}
                     fill
                     className="object-cover"
-                    style={{
-                      objectPosition: isThirdPosition ? '50% 25%' : 'center'
-                    }}
-                    sizes="20vw"
-                    priority={index < 5}
+                    style={{ objectPosition: image.focus }}
+                    sizes="(max-width: 767px) 100vw, 60vw"
+                    priority={index < 2}
                   />
                   <div className="absolute inset-0 bg-black/30" />
                 </div>
@@ -112,25 +98,25 @@ export default function ParallaxHero() {
           </div>
         </div>
 
-        {/* Floating particles */}
         <FloatingParticles />
       </div>
 
-      {/* Content */}
+      {/* Contenu */}
       <div className="relative z-10 mx-auto max-w-3xl px-6 lg:px-8">
-        <div className="rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 p-4 md:p-6 lg:p-12 shadow-2xl">
-          <div className="flex flex-col items-center justify-center text-center">
-            <h1 className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-lma-gold mb-4 sm:mb-6 font-display sm:text-lg lg:text-xl animate-fade-in-up">
-              Bienvenue sur le site de Louis-Marie Audubert
+        <div className="rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 p-6 shadow-2xl md:p-10 lg:p-12">
+          <div className="flex flex-col items-center text-center">
+            <h1 className="animate-fade-in-up font-display text-4xl font-bold tracking-tight text-balance text-foreground sm:text-5xl lg:text-6xl">
+              {profile.name}
             </h1>
 
-            <p className="mt-4 sm:mt-8 max-w-2xl text-sm sm:text-lg font-light text-white/90 lg:text-xl leading-relaxed animate-fade-in-up animation-delay-200">
-              Artiste pluridisciplinaire, Louis-Marie Audubert explore les frontières entre théâtre, cinéma et musique. Formé au Conservatoire National Supérieur d'Art Dramatique, il développe un travail de recherche oscillant entre texte contemporain et création musicale.
+            <p className="animate-fade-in-up animation-delay-200 mt-4 text-xs font-bold uppercase tracking-[0.2em] text-lma-gold sm:text-sm">
+              {profile.roles.join(' · ')}
             </p>
 
-            <div className="mt-6 sm:mt-12 flex flex-wrap gap-3 sm:gap-4 justify-center animate-fade-in-up animation-delay-400">
-              <CTA href="/cinema" variant="primary">
+            <div className="animate-fade-in-up animation-delay-400 mt-8 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-4">
+              <CTA href={SHOWREEL_URL ?? '/cinema'} variant="primary" external={SHOWREEL_URL !== null}>
                 Voir la bande-démo
+                {SHOWREEL_URL !== null && <span className="sr-only"> (nouvelle fenêtre)</span>}
               </CTA>
               <CTA href="/infos" variant="outline">
                 Me contacter
@@ -138,13 +124,6 @@ export default function ParallaxHero() {
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce z-20">
-        <svg className="h-6 w-6 text-white/60" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-        </svg>
       </div>
     </section>
   );

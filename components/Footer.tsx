@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import profile from '@/data/profile';
+import profile from '@/data/content';
 
 export default function Footer() {
   return (
@@ -38,11 +38,15 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Ghost Brand Mark - Centré et réduit */}
+      {/* Marque en filigrane : un clic ramène à l'accueil */}
       <div className="overflow-hidden flex justify-center">
-        <h1 className="font-display text-[8vw] font-bold text-foreground/[0.02] leading-none cursor-pointer transition-all duration-500 hover:text-lma-gold/30 hover:scale-105 hover:drop-shadow-[0_0_30px_rgba(212,175,55,0.5)]">
+        <Link
+          href="/"
+          aria-label="LOUIS-MARIE, retour à l'accueil"
+          className="font-display text-[8vw] font-bold text-foreground/[0.02] leading-none transition-colors duration-500 hover:text-lma-gold/30"
+        >
           LOUIS-MARIE
-        </h1>
+        </Link>
       </div>
     </footer>
   );

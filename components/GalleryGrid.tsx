@@ -83,19 +83,20 @@ export default function GalleryGrid({ photos, filter = false, onPhotoClick }: Ga
       {/* Filter */}
       {filter && (
         <div className="mb-12 flex flex-wrap gap-3">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className={`rounded-full border px-6 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
-                selectedCategory === category
-                  ? 'border-lma-gold bg-lma-gold text-background'
-                  : 'border-white/10 text-foreground/60 hover:border-lma-gold/50 hover:text-foreground'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                aria-pressed={selectedCategory === category}
+                className={`rounded-full border px-6 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
+                  selectedCategory === category
+                    ? 'border-lma-gold bg-lma-gold text-background'
+                    : 'border-white/10 text-foreground/60 hover:border-lma-gold/50 hover:text-foreground'
+                }`}
+              >
+                {category === 'All' ? 'Tout' : category}
+              </button>
+            ))}
         </div>
       )}
 
@@ -125,8 +126,11 @@ export default function GalleryGrid({ photos, filter = false, onPhotoClick }: Ga
             {/* Overlay */}
             <div className="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-            {/* Caption */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+            {/* Caption : décorative, le texte alternatif de l'image suffit aux lecteurs d'écran. */}
+            <div
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 right-0 p-4 translate-y-full opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+            >
               <p className="text-xs font-bold uppercase tracking-wider text-lma-gold">{photo.category}</p>
               <p className="mt-1 text-sm text-foreground">{photo.title}</p>
             </div>

@@ -1,79 +1,81 @@
+// Contenu statique du site, rangé par section. Tout ce que le client est susceptible de
+// modifier vit ici (et uniquement ici) : c'est ce que `scripts/migrate-content.ts` envoie
+// vers Supabase.
+//
+// Les composants ne lisent pas ce fichier directement : ils passent par `data/content.ts`,
+// généré au build, qui exporte ce contenu ou l'instantané tiré de Supabase. Les deux ont la
+// même forme (`Profile`) : les composants ne changent pas d'une source à l'autre.
+import type { Profile } from '@/lib/content/profile';
+
+const name = "Louis-Marie Audubert";
+const roles = ["Acteur", "Musicien"];
+
+// Titre et description du site. Ils servent aussi à la page d'accueil, qui a sa propre entrée
+// dans `seo.pages` : c'est cette entrée que le client pourra modifier seule.
+const defaultTitle = `${name} — ${roles.join(' & ')}`;
+const defaultDescription =
+  "Site officiel de Louis-Marie Audubert, acteur et musicien français. Cinéma, théâtre, musique.";
+
+// Mentions des blocs « Informations clés » de l'accueil.
+const keyInfo = {
+  formation: "Conservatoire National Supérieur d'Art Dramatique (1985)",
+  langues: ["Français (natif)", "Anglais (courant)", "Espagnol (intermédiaire)"],
+  instruments: ["Piano", "Accordéon", "Guitare", "Composition"],
+  chant: "Ténor, formations classique et jazz",
+  danse: ["Contemporain", "Classique"],
+};
+
 export const profile = {
-  // Informations de base
-  name: "Louis-Marie Audubert",
-  roles: ["Acteur", "Musicien"],
-  tagline: "Acteur • Musicien",
+  // Identité
+  name,
+  roles,
+
+  // Portraits qui défilent en fond du hero de l'accueil.
+  // `focus` est la position de recadrage (object-position) : elle garde la tête dans le cadre.
+  heroImages: [
+    { src: "/images/portraits/portrait-naturel.jpg", alt: "Louis-Marie Audubert en chemise rayée", focus: "50% 0%" },
+    { src: "/images/portraits/portrait-mer.jpg", alt: "Louis-Marie Audubert souriant devant la mer", focus: "50% 50%" },
+    { src: "/images/portraits/portrait-artiste.jpg", alt: "Louis-Marie Audubert en costume", focus: "50% 0%" },
+    { src: "/images/portraits/portrait-studio.jpg", alt: "Louis-Marie Audubert en chemise en jean", focus: "50% 15%" },
+    { src: "/images/portraits/portrait-dynamique.jpg", alt: "Louis-Marie Audubert en blazer", focus: "50% 10%" },
+  ],
 
   // Biographie
   bio: {
     short: "Artiste pluridisciplinaire, Louis-Marie Audubert explore les frontières entre théâtre, cinéma et musique. Formé au Conservatoire National Supérieur d'Art Dramatique, il développe un travail de recherche oscillant entre texte contemporain et création musicale.",
-    long: [
-      "Louis-Marie Audubert est un artiste français dont le travail s'articule autour de trois pôles majeurs : le jeu d'acteur, la composition musicale et la mise en scène.",
-      "Après des études de philosophie et une formation musicale (piano, composition, chant), il intègre le Conservatoire National Supérieur d'Art Dramatique de Paris dont il sort diplômé en 2018.",
-      "Au cinéma, il a travaillé avec des réalisateurs tels que Léa Domenach, Édouard Baer, Jean-Pierre Jeunet. Son jeu, tantôt incisif tantôt lumineux, lui vaut d'être sélectionné aux César du Meilleur Espoir Masculin en 2022.",
-      "Sur scène, il collabore régulièrement avec de nombreux metteurs en scène contemporains et crée ses propres spectacles, mêlant théâtre et musique live.",
-      "Parallèlement, il développe un projet musical solo sous le nom de LMA, sortant plusieurs EP et EPs qui rencontrent un succès critique.",
-    ],
-    keyInfo: {
-      formation: "Conservatoire National Supérieur d'Art Dramatique (1985)",
-      langues: ["Français (natif)", "Anglais (courant)", "Espagnol (intermédiaire)"],
-      instruments: ["Piano", "Accordéon", "Guitare", "Composition"],
-      chant: "Ténor, formations classique et jazz",
-      danse: ["Contemporain", "Classique"],
-    },
+    presentation: "Au cinéma, il a travaillé avec des réalisateurs tels que Léa Domenach, Édouard Baer, Jean-Pierre Jeunet. Sur scène, il collabore régulièrement avec de nombreux metteurs en scène contemporains et crée ses propres spectacles.",
   },
+
+  // Photos de présentation hors galerie : biographie de l'accueil et portrait de la page Infos.
+  bioImage: "/images/portraits/portrait-dynamique.jpg",
+  portraitImage: "/images/portraits/portrait-naturel.jpg",
+
+  // Blocs « Informations clés » de l'accueil, dans l'ordre d'affichage.
+  // `text` est une phrase, `badges` une liste de mentions courtes ; un bloc peut avoir les deux.
+  keyInfoBlocks: [
+    { label: "Formation", text: keyInfo.formation, badges: [] },
+    { label: "Langues", text: null, badges: keyInfo.langues },
+    { label: "Instruments", text: null, badges: keyInfo.instruments },
+    { label: "Chant & Danse", text: keyInfo.chant, badges: keyInfo.danse },
+  ],
 
   // Contacts
   contact: {
     email: "contact@louis-marie-audubert.fr",
-    agent: {
-      name: "Agence Artistique",
-      email: "agent@louis-marie-audubert.fr",
-      phone: "+33 1 23 45 67 89",
-    },
+    // Coordonnées de l'agent : à compléter quand le client les fournit.
     socials: [
       { platform: "Facebook", url: "https://www.facebook.com/people/Monsieur-Louis-Chroniques/61562643643993/", handle: "Monsieur Louis Chroniques" },
-      { platform: "YouTube", url: "https://youtube.com/@louis-marie-audubert", handle: "Louis-Marie Audubert" },
+      { platform: "YouTube", url: "https://www.youtube.com/@louOui", handle: "LouOuï" },
     ],
   },
-
-  // Highlights pour l'accueil
-  highlights: [
-    {
-      id: 1,
-      type: "cinema",
-      title: "L'Été Dernier",
-      subtitle: "Long métrage - 2024",
-      description: "Rôle principal aux côtés de Léa Seydoux. Real. Léa Domenach, Édouard Baer, Jean-Pierre Jeunet",
-      image: "C:\Dev\louis marie 2\Images\Reste",
-      link: "/cinema",
-    },
-    {
-      id: 2,
-      type: "theatre",
-      title: "La Nuit des Rois",
-      subtitle: "Comédie-Française - 2024",
-      description: "Mise en scène de Denis Podalydès. Rôle de Viola.",
-      image: "https://images.unsplash.com/photo-1503095396549-807759245b35?w=800&q=80",
-      link: "/theatre",
-    },
-    {
-      id: 3,
-      type: "musique",
-      title: "Éclats",
-      subtitle: "Nouvel EP - 2024",
-      description: "6 titres. Pop electro. Disponible sur toutes les plateformes.",
-      image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&q=80",
-      link: "/musique",
-    },
-  ],
 
   // Cinéma
   cinema: {
     showreel: {
       title: "Bande Démo",
+      // Identifiant de la vidéo Vimeo.
       videoId: "34025156",
-      thumbnail: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1200&q=80",
+      platform: "vimeo",
     },
     filmography: [
       {
@@ -117,7 +119,7 @@ export const profile = {
         director: "Clovis Cornillac",
         type: "film",
         category: "Long métrage",
-        production: "Avec Benoît Poolvoerde",
+        production: "Avec Benoît Poelvoorde",
         image: "",
       },
       {
@@ -169,7 +171,7 @@ export const profile = {
         title: "OUVERT LA NUIT",
         year: "2017",
         role: "Le gardien du zoo",
-        director: "Edouard BAER",
+        director: "Édouard BAER",
         type: "film",
         category: "Long métrage",
         production: "",
@@ -191,7 +193,7 @@ export const profile = {
         title: "3 CŒURS",
         year: "2015",
         role: "Le neveu de Catherine DENEUVE",
-        director: "Benoit Jacquot",
+        director: "Benoît Jacquot",
         type: "film",
         category: "Long métrage",
         production: "",
@@ -213,7 +215,7 @@ export const profile = {
         title: "LES HOMMES A LUNETTES",
         year: "2011",
         role: "François",
-        director: "Eric le Roch",
+        director: "Éric le Roch",
         type: "film",
         category: "Long métrage",
         production: "Sortie Paris au cinéma L'entrepôt de mars à octobre 2011",
@@ -224,11 +226,11 @@ export const profile = {
         title: "POULET AUX PRUNES",
         year: "2010",
         role: "",
-        director: "Marjane SATTRAPI",
+        director: "Marjane SATRAPI",
         type: "film",
         category: "Long métrage",
         production: "",
-        image: "/Images/Cinéma/Poulet aux prunes.jpg",
+        image: "/images/cinema/affiche-poulet-aux-prunes.jpg",
       },
       {
         id: 15,
@@ -239,7 +241,7 @@ export const profile = {
         type: "film",
         category: "Long métrage",
         production: "",
-        image: "/Images/Cinéma/Micmacs à Tire-Larigot.jpg",
+        image: "/images/cinema/affiche-micmacs.jpg",
       },
       {
         id: 16,
@@ -268,7 +270,7 @@ export const profile = {
         title: "AGATHE CLÉRY",
         year: "2007",
         role: "",
-        director: "Etienne CHATILLIEZ",
+        director: "Étienne CHATILLIEZ",
         type: "film",
         category: "Long métrage",
         production: "Avec Valérie Lemercier",
@@ -305,7 +307,7 @@ export const profile = {
         type: "film",
         category: "Long métrage",
         production: "",
-        image: "/Images/Cinéma/Un long dimanche de fiançailles.jpg",
+        image: "/images/cinema/affiche-un-long-dimanche.jpg",
       },
       {
         id: 22,
@@ -316,7 +318,7 @@ export const profile = {
         type: "film",
         category: "Long métrage",
         production: "",
-        image: "/Images/Cinéma/Grégoire.jpg",
+        image: "/images/cinema/affiche-gregoire-moulin.jpg",
       },
       {
         id: 23,
@@ -365,8 +367,7 @@ export const profile = {
         director: "Louis-Marie Audubert",
         venue: "Représentations région parisienne mars-juin",
         company: "Comédie",
-        image: "/Image/Affiche Attachez le coq !_page-0001.jpg",
-        scale: 1.1,
+        image: "/images/theatre/affiche-attachez-le-coq.jpg",
       },
       {
         id: 2,
@@ -376,8 +377,7 @@ export const profile = {
         director: "Louis-Marie Audubert",
         venue: "Moulin de la Bièvre et petites salles du 92 - Honneur aux Femmes 14/18 en tournée régions",
         company: "Jean-Pierre MARTINEZ",
-        image: "/Image/ic_large_w900h600q100_affiche-avril.jpg",
-        scale: 1.1,
+        image: "/images/theatre/affiche-avis-de-passage.jpg",
       },
     ],
     productions: [
@@ -538,7 +538,7 @@ export const profile = {
         role: "",
         director: "",
         venue: "Diffusion en direct sur France 2",
-        company: "Reginald Rose",
+        company: "Réginald Rose",
         type: "Classique",
       },
       {
@@ -546,7 +546,7 @@ export const profile = {
         title: "12 HOMMES EN COLÈRE",
         year: "2009",
         role: "Juré N°5",
-        director: "Stephan MELDEGG",
+        director: "Stéphan MELDEGG",
         venue: "Théâtre de Paris",
         company: "Réginald Rose",
         type: "Classique",
@@ -647,7 +647,7 @@ export const profile = {
         year: "2002",
         role: "",
         director: "Frédéric Sauzay",
-        venue: "Théâtre MONTANSIER de Versailles, Théâtre STRINBERG de STOCKOLM",
+        venue: "Théâtre MONTANSIER de Versailles, Théâtre STRINDBERG de STOCKHOLM",
         company: "D'après August STRINBERG",
         type: "Contemporain",
       },
@@ -663,7 +663,7 @@ export const profile = {
       },
       {
         id: 29,
-        title: "ESCRITURE DE SKETCHES",
+        title: "ÉCRITURE DE SKETCHES",
         year: "2000",
         role: "",
         director: "",
@@ -692,51 +692,20 @@ export const profile = {
         type: "Classique",
       },
     ],
-    pressQuotes: [
-      {
-        text: "Une présence scénique magnétique, qui captive dès la première seconde.",
-        source: "Le Monde",
-        date: "2024",
-      },
-      {
-        text: "Louis-Marie Audubert s'impose comme l'un des acteurs les plus prometteurs de sa génération.",
-        source: "Les Inrockuptibles",
-        date: "2023",
-      },
-    ],
   },
 
   // Musique
   music: {
-    latest: {
-      id: 1,
-      title: "Éclats",
-      type: "EP",
-      date: "2024",
-      cover: "/Images/pexels-antonh-145707.jpg",
-      description: "6 titres. Pop electro avec des influences jazz et classique.",
-      tracks: [
-        { title: "Premier Matin", duration: "3:42" },
-        { title: "Ombres Portées", duration: "4:15" },
-        { title: "L'Écho", duration: "3:58" },
-        { title: "Mémoire Vive", duration: "4:02" },
-        { title: "Au Fil de l'Eau", duration: "3:35" },
-        { title: "Dernier Jour", duration: "4:28" },
-      ],
-      links: {
-        spotify: "https://open.spotify.com/",
-        appleMusic: "https://music.apple.com/",
-        youtube: "https://youtube.com/",
-        soundcloud: "https://soundcloud.com/",
-      },
-    },
+    tagline: "Compositeur & Interprète",
+    intro: "Découvrez un univers musical entre pop électro, jazz et influences classiques",
+    // Photo de fond de l'en-tête de la page Musique.
+    image: "/images/musique/musique-accord.jpg",
     discography: [
       {
         id: 1,
         title: "Éclats",
         type: "EP",
         date: "2024",
-        cover: "/Images/pexels-antonh-145707.jpg",
         genre: "Pop electro",
       },
       {
@@ -744,7 +713,6 @@ export const profile = {
         title: "Horizon",
         type: "Single",
         date: "2023",
-        cover: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80",
         genre: "Indie pop",
       },
       {
@@ -752,7 +720,6 @@ export const profile = {
         title: "Premiers Pas",
         type: "EP",
         date: "2022",
-        cover: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=400&q=80",
         genre: "Pop folk",
       },
     ],
@@ -761,76 +728,119 @@ export const profile = {
         id: 1,
         title: "Mon Amour",
         videoId: "dqSnFOTfjr4",
-        thumbnail: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80",
         date: "2018",
+        platform: "youtube",
       },
       {
         id: 2,
         title: "Les sushis à l'aneth",
         videoId: "WxmZRlnbNhs",
-        thumbnail: "https://images.unsplash.com/photo-1506157786151-b8491531f063?w=600&q=80",
         date: "2013",
+        platform: "youtube",
       },
     ],
   },
 
   // Photos
+  // `src` désigne un original de `assets/images/` ; les variantes affichées sont générées au build.
   photos: [
     // Portraits
-    { id: 1, url: "/Image/IMG_3517.JPG", category: "Portrait", title: "Portrait professionnel" },
-    { id: 2, url: "/Image/LMA-137-13x18.jpg", category: "Portrait", title: "Portrait studio" },
-    { id: 3, url: "/Image/LMA-149-13x18 - copie.jpg", category: "Portrait", title: "Portrait artistique" },
-    { id: 4, url: "/Image/LMA-177-13x18 - copie.jpg", category: "Portrait", title: "Portrait expression" },
-    { id: 5, url: "/Image/IMG_5066.jpg", category: "Portrait", title: "Portrait naturel" },
-    { id: 6, url: "/Image/IMG_5026.jpg", category: "Portrait", title: "Portrait dynamique" },
-    { id: 7, url: "/Image/portrait 4.jpg", category: "Portrait", title: "Série Mode" },
-    { id: 8, url: "/Image/Portrait clavier.jpg", category: "Portrait", title: "Portrait au clavier" },
-    { id: 9, url: "/Image/portrait je te regarde.jpg", category: "Portrait", title: "Portrait intensité" },
-    { id: 10, url: "/Image/Portrait joué.jpg", category: "Portrait", title: "Portrait joué" },
-    { id: 11, url: "/Image/Portrait musique.jpg", category: "Portrait", title: "Portrait musique" },
-    { id: 12, url: "/Image/portrait pas content.jpg", category: "Portrait", title: "Portrait caractère" },
-    { id: 13, url: "/Image/Portrait sourire.jpg", category: "Portrait", title: "Portrait sourire" },
-    { id: 14, url: "/Image/Portrait zoom.jpg", category: "Portrait", title: "Portrait zoom" },
-    { id: 15, url: "/Image/portrait bio.jpg", category: "Portrait", title: "Portrait bio" },
-    { id: 16, url: "/Image/portrait de coté clavier.jpg", category: "Portrait", title: "Portrait de profil clavier" },
-    { id: 17, url: "/Image/LM et françois.jpeg", category: "Portrait", title: "LM et François" },
+    { id: 1, url: "/images/portraits/portrait-mer.jpg", category: "Portrait", title: "Portrait professionnel" },
+    { id: 2, url: "/images/portraits/portrait-studio.jpg", category: "Portrait", title: "Portrait studio" },
+    { id: 3, url: "/images/portraits/portrait-artiste.jpg", category: "Portrait", title: "Portrait artistique" },
+    { id: 4, url: "/images/portraits/portrait-expression.jpg", category: "Portrait", title: "Portrait expression" },
+    { id: 5, url: "/images/portraits/portrait-naturel.jpg", category: "Portrait", title: "Portrait naturel" },
+    { id: 6, url: "/images/portraits/portrait-dynamique.jpg", category: "Portrait", title: "Portrait dynamique" },
+    { id: 7, url: "/images/portraits/portrait-mode.jpg", category: "Portrait", title: "Série Mode" },
+    { id: 8, url: "/images/portraits/portrait-clavier.jpg", category: "Portrait", title: "Portrait au clavier" },
+    { id: 9, url: "/images/portraits/portrait-regard.jpg", category: "Portrait", title: "Portrait intensité" },
+    { id: 10, url: "/images/portraits/portrait-joue.jpg", category: "Portrait", title: "Portrait joué" },
+    { id: 11, url: "/images/portraits/portrait-musique.jpg", category: "Portrait", title: "Portrait musique" },
+    { id: 12, url: "/images/portraits/portrait-caractere.jpg", category: "Portrait", title: "Portrait caractère" },
+    { id: 13, url: "/images/portraits/portrait-sourire.jpg", category: "Portrait", title: "Portrait sourire" },
+    { id: 14, url: "/images/portraits/portrait-zoom.jpg", category: "Portrait", title: "Portrait zoom" },
+    { id: 15, url: "/images/portraits/portrait-bio.jpg", category: "Portrait", title: "Portrait bio" },
+    { id: 16, url: "/images/portraits/portrait-profil-clavier.jpg", category: "Portrait", title: "Portrait de profil clavier" },
+    { id: 17, url: "/images/cinema/cinema-plateau.jpg", category: "Portrait", title: "LM et François" },
 
     // Musique
-    { id: 18, url: "/Image/photo accordéon.jpeg", category: "Musique", title: "Photo accordéon" },
-    { id: 19, url: "/Image/accordéon regard lointain.jpeg", category: "Musique", title: "Accordéon regard lointain" },
-    { id: 20, url: "/Image/LÉON D'L'ACCORD .JPG", category: "Musique", title: "Léon d'l'accord" },
+    { id: 18, url: "/images/musique/musique-accord.jpg", category: "Musique", title: "Photo accordéon" },
+    { id: 19, url: "/images/musique/musique-accord-regard.jpg", category: "Musique", title: "Accordéon regard lointain" },
+    { id: 20, url: "/images/musique/musique-leon-accord.jpg", category: "Musique", title: "Léon d'l'accord" },
 
     // Paysage
-    { id: 23, url: "/Image/Paysage fleur.jpeg", category: "Paysage", title: "Paysage fleuri" },
+    { id: 23, url: "/images/divers/paysage-fleurs.jpg", category: "Paysage", title: "Paysage fleuri" },
   ],
 
-  // Presse
-  pressLinks: [
-    {
-      title: "Interview Le Monde",
-      url: "https://lemonde.fr",
-      date: "2024-03-10",
-      source: "Le Monde",
-    },
-    {
-      title: "Portrait Les Inrockuptibles",
-      url: "https://lesinrocks.com",
-      date: "2024-02-15",
-      source: "Les Inrockuptibles",
-    },
-    {
-      title: "Article Première",
-      url: "https://premiere.fr",
-      date: "2024-01-20",
-      source: "Première",
-    },
-  ],
+  // Sections de l'accueil pilotées par le contenu.
+  home: {
+    // Cartes « Explorer son travail », dans l'ordre d'affichage.
+    // La carte Théâtre utilise encore une photo de banque d'images, à remplacer par une vraie photo.
+    cards: [
+      { title: "Cinéma", subtitle: "Filmographie & Showreel", linkLabel: "Voir les films", linkUrl: "/cinema", image: "/images/cinema/cinema-plateau.jpg" },
+      { title: "Théâtre", subtitle: "Productions & Mises en scène", linkLabel: "Voir les pièces", linkUrl: "/theatre", image: "https://images.unsplash.com/photo-1503095396549-807759245b35?w=800&q=80" },
+      { title: "Musique", subtitle: "Compositions & Albums", linkLabel: "Écouter les titres", linkUrl: "/musique", image: "/images/musique/musique-accord.jpg" },
+    ],
 
-  // Fichiers à télécharger
-  downloads: {
-    cv: "/files/cv-louis-marie-audubert.pdf",
-    pressKit: "/files/press-kit-louis-marie-audubert.zip",
+    // Bloc du réseau social mis en avant : `socialPlatform` désigne l'entrée de `contact.socials`
+    // dont le nom sert de titre et l'adresse de lien.
+    social: {
+      socialPlatform: "Facebook",
+      text: "Découvrez les chroniques, anecdotes et coulisses de l'artiste sur sa page Facebook dédiée.",
+      buttonLabel: "Suivre sur Facebook",
+      background: "/images/divers/paysage-fleurs.jpg",
+      features: [
+        { title: "Chroniques exclusives", text: "Des articles et réflexions sur le théâtre, le cinéma et la musique" },
+        { title: "Coulisses & anecdotes", text: "Les histoires derrières les projets et moments de vie d'artiste" },
+        { title: "Contenu visuel", text: "Photos, vidéos et contenus multimédias en exclusivité" },
+      ],
+    },
   },
-};
+
+  // Adresse publique du site et référencement par page.
+  siteUrl: "https://louismarie.pages.dev",
+  seo: {
+    defaultTitle,
+    defaultDescription,
+    // À garder aligné avec `OG_SOURCE` de scripts/optimize-images.mjs.
+    ogImage: "/images/portraits/portrait-mer.jpg",
+    pages: [
+      {
+        slug: "/",
+        title: defaultTitle,
+        description: defaultDescription,
+      },
+      {
+        slug: "/cinema",
+        title: "Cinéma",
+        description:
+          "Filmographie de Louis-Marie Audubert : longs métrages, courts-métrages et séries, réalisateurs et rôles, et sa bande démo.",
+      },
+      {
+        slug: "/theatre",
+        title: "Théâtre",
+        description:
+          "Le parcours théâtral de Louis-Marie Audubert : mises en scène, créations et productions depuis 1997.",
+      },
+      {
+        slug: "/musique",
+        title: "Musique",
+        description:
+          "La musique de Louis-Marie Audubert, compositeur et interprète : compositions, clips et discographie.",
+      },
+      {
+        slug: "/photos",
+        title: "Photos",
+        description: "Galerie photo de Louis-Marie Audubert : portraits et photos de musique.",
+      },
+      {
+        slug: "/infos",
+        title: "Infos & Contact",
+        description:
+          "Contacter Louis-Marie Audubert pour une demande professionnelle : cinéma, théâtre, musique, presse.",
+      },
+    ],
+  },
+} satisfies Profile;
 
 export default profile;

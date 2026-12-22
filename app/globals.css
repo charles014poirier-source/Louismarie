@@ -3,39 +3,49 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
+  }
+
+  /* Mouvement réduit : plus d'animations, le contenu est affiché directement. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    .animate-fade-in-up,
+    .animate-float,
+    .animate-bounce,
+    .animate-marquee,
+    .animate-hero-marquee {
+      animation: none;
+    }
   }
 }
 
 @layer utilities {
-  .reveal-up {
-    animation: revealUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    opacity: 0;
-    transform: translateY(40px);
-  }
-
-  @keyframes revealUp {
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   .text-balance {
     text-wrap: balance;
   }
 
-  .animate-scroll-horizontal {
-    animation: scrollHorizontal 50s linear infinite;
+  /*
+   * Défilement continu du hero. La piste contient trois séries d'images identiques :
+   * elle glisse d'exactement un tiers de sa largeur (une série), donc la boucle est invisible.
+   */
+  .animate-hero-marquee {
+    animation: hero-marquee var(--duration, 110s) linear infinite;
   }
 
-  @keyframes scrollHorizontal {
-    0% {
+  @keyframes hero-marquee {
+    from {
       transform: translateX(0);
     }
-    100% {
-      transform: translateX(-33.33%);
+    to {
+      transform: translateX(calc(-100% / 3));
     }
   }
 
@@ -49,6 +59,63 @@
     }
     100% {
       transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+
+  /*
+   * Photo de l'éventail (galerie, grands écrans). Inclinée au repos, elle se redresse et s'élève
+   * quand sa bande est survolée. Pivot à gauche et en bas : le bord visible sous la souris ne
+   * bouge pas. Elle se range un peu moins vite qu'elle ne sort.
+   */
+  .fan-photo {
+    transform-origin: left bottom;
+    transform: perspective(5000px) translateY(var(--lift, 0px)) rotateY(var(--tilt, -45deg));
+    box-shadow:
+      rgba(0, 0, 0, 0.01) 0.796192px 0px 0.796192px 0px,
+      rgba(0, 0, 0, 0.03) 2.41451px 0px 2.41451px 0px,
+      rgba(0, 0, 0, 0.08) 6.38265px 0px 6.38265px 0px,
+      rgba(0, 0, 0, 0.25) 20px 0px 20px 0px;
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 340ms ease,
+      box-shadow 340ms ease;
+  }
+
+  .fan-band.is-active .fan-photo {
+    --lift: -14px;
+    --tilt: -30deg;
+    box-shadow: 0 32px 64px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(220, 150, 90, 0.9);
+    transition-duration: 240ms;
+  }
+
+  /*
+   * Pendant un survol, les autres photos s'estompent, sauf la bande survolée et celles qui la
+   * recouvrent : ces dernières s'effacent presque entièrement, pour laisser voir la photo en
+   * entier sans que rien ne passe devant elle. La photo déborde d'une bande et demie sur grand
+   * écran, d'un peu moins d'une bande sur écran moyen : une ou deux voisines la recouvrent.
+   */
+  .has-active .fan-photo {
+    opacity: 0.4;
+  }
+
+  .fan-band.is-active .fan-photo {
+    opacity: 1;
+  }
+
+  .fan-band.is-active + .fan-band .fan-photo {
+    opacity: 0.1;
+  }
+
+  @media (min-width: 1024px) {
+    .fan-band.is-active + .fan-band + .fan-band .fan-photo {
+      opacity: 0.1;
+    }
+  }
+
+  /* Après les règles précédentes, pour l'emporter : ici, la photo change d'état sans transition. */
+  @media (prefers-reduced-motion: reduce) {
+    .fan-photo {
+      transition: none;
     }
   }
 }
