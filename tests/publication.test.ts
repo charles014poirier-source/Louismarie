@@ -161,7 +161,8 @@ const DEPLOYMENT = {
   latest_stage: { name: 'deploy', status: 'success' },
   deployment_trigger: { type: 'upload', metadata: { branch: 'main', commit_hash: 'a'.repeat(40) } },
 };
-const DEPLOYMENT_ARGS = { accountId: '0'.repeat(32), project: 'louismarie', deploymentId: 'a1b2c3d4', token: 'jeton-secret', commit: 'a'.repeat(40) };
+// Identifiant complet du déploiement (UUID), tel que l'étape d'envoi le transmet.
+const DEPLOYMENT_ARGS = { accountId: '0'.repeat(32), project: 'louismarie', deploymentId: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', token: 'jeton-secret', commit: 'a'.repeat(40) };
 
 test('un déploiement n’est reconnu que réussi, en production et pour ce commit', async () => {
   const calls: Array<[string | undefined, string | undefined]> = [];
@@ -172,7 +173,7 @@ test('un déploiement n’est reconnu que réussi, en production et pour ce comm
   assert.equal(await deploymentState(record, DEPLOYMENT_ARGS), DEPLOYMENT);
   // Le jeton n’est envoyé qu’à l’API Cloudflare, sur l’adresse exacte du déploiement.
   assert.deepEqual(calls, [[
-    `https://api.cloudflare.com/client/v4/accounts/${'0'.repeat(32)}/pages/projects/louismarie/deployments/a1b2c3d4`,
+    `https://api.cloudflare.com/client/v4/accounts/${'0'.repeat(32)}/pages/projects/louismarie/deployments/a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d`,
     'Bearer jeton-secret',
   ]]);
 

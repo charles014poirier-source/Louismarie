@@ -13,6 +13,9 @@ import { failureDetail, statusPayload } from '../scripts/report-deploy-status.mj
 const ROOT = process.cwd();
 const ID = '6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5';
 const OTHER = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+// Identifiant complet d'un déploiement Pages, tel que `pages-deployment-id` le renvoie (UUID) ;
+// son préfixe court est « a1b2c3d4 », son adresse « https://a1b2c3d4.louismarie.pages.dev ».
+const DEPLOYMENT = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const RUN = { PUBLICATION_ID: ID, GITHUB_SHA: 'a'.repeat(40), GITHUB_RUN_ID: '1234567890', GITHUB_RUN_ATTEMPT: '1', GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'charles014poirier-source/Louismarie', PAGES_PROJECT: 'louismarie' };
 const INFO = { contentHash: 'b'.repeat(64), snapshotHash: 'c'.repeat(64) };
 
@@ -27,21 +30,25 @@ test('l’identifiant de publication est un UUID v4, en minuscules — et rien d
   const fresh = crypto.randomUUID();
   assert.equal(normalizePublicationId(fresh), fresh);
   // Trois identifiants distincts : la demande, l'exécution, le déploiement.
-  const payload = statusPayload('result', { ...RUN, CONFIRMED: 'true', DEPLOYMENT_ID: 'a1b2c3d4', DEPLOYMENT_URL: 'https://a1b2c3d4.louismarie.pages.dev' }, INFO);
+  const payload = statusPayload('result', { ...RUN, CONFIRMED: 'true', DEPLOYMENT_ID: DEPLOYMENT, DEPLOYMENT_URL: 'https://a1b2c3d4.louismarie.pages.dev' }, INFO);
   assert.equal(payload.publication_id, ID);
   assert.equal(payload.github.run_id, '1234567890');
   assert.equal(payload.github.run_url, 'https://github.com/charles014poirier-source/Louismarie/actions/runs/1234567890');
-  assert.equal(payload.cloudflare.deployment_id, 'a1b2c3d4');
+  assert.equal(payload.cloudflare.deployment_id, DEPLOYMENT);
   assert.equal(payload.cloudflare.deployment_url, 'https://a1b2c3d4.louismarie.pages.dev');
   // Un identifiant de déploiement malformé n'est pas retransmis.
   assert.equal(statusPayload('result', { ...RUN, DEPLOYMENT_ID: '../x' }, INFO).cloudflare.deployment_id, null);
+  // Seul l'identifiant complet est retransmis : ni son préfixe court, ni son adresse.
+  assert.equal(statusPayload('result', { ...RUN, DEPLOYMENT_ID: 'a1b2c3d4' }, INFO).cloudflare.deployment_id, null);
+  assert.equal(statusPayload('result', { ...RUN, DEPLOYMENT_ID: 'https://a1b2c3d4.louismarie.pages.dev' }, INFO).cloudflare.deployment_id, null);
+  assert.equal(statusPayload('result', { ...RUN, DEPLOYMENT_ID: ` ${DEPLOYMENT.toUpperCase()} ` }, INFO).cloudflare.deployment_id, DEPLOYMENT);
 });
 
 test('les statuts transmis sont building, success ou failed — jamais failure — et la fonction déployée les accepte', () => {
   const building = statusPayload('building', RUN, INFO);
   assert.equal(building.status, 'building');
   assert.equal(building.finished_at, null);
-  const success = statusPayload('result', { ...RUN, CONFIRMED: 'true', DEPLOYMENT_ID: 'a1b2c3d4' }, INFO);
+  const success = statusPayload('result', { ...RUN, CONFIRMED: 'true', DEPLOYMENT_ID: DEPLOYMENT }, INFO);
   assert.equal(success.status, 'success');
   const failed = statusPayload('result', { ...RUN, CONFIRMED: 'false', SNAPSHOT_RESULT: 'failure' }, INFO);
   assert.equal(failed.status, 'failed');
@@ -149,7 +156,7 @@ const finish = (id: string, status: 'success' | 'failed', run: string, extra: Re
   publication_id: id,
   status,
   github: { run_id: run },
-  cloudflare: { project: 'louismarie', deployment_id: status === 'success' ? 'a1b2c3d4' : null },
+  cloudflare: { project: 'louismarie', deployment_id: status === 'success' ? DEPLOYMENT : null },
   finished_at: iso(5),
   content_hash: 'b'.repeat(64),
   snapshot_hash: 'c'.repeat(64),
@@ -181,8 +188,8 @@ test('publication telle que la base la décide : demande, début, résultat', ()
   assert.equal(state.last_published_at, iso(5));
   // Par prudence, le contenu en ligne date de la demande, pas du résultat.
   assert.equal(state.published_snapshot_at, iso(0));
-  assert.equal(state.cloudflare_deployment_id, 'a1b2c3d4');
-  assert.equal(state.last_deploy_id, 'a1b2c3d4');
+  assert.equal(state.cloudflare_deployment_id, DEPLOYMENT);
+  assert.equal(state.last_deploy_id, DEPLOYMENT);
   assert.equal(state.last_deploy_detail, null);
   // Le même résultat renvoyé ne change rien ; un résultat différent, jamais.
   assert.equal(recordCallback(state, finish(A, 'success', '111'), { now: at(6) }).decision, 'duplicate');

@@ -12,11 +12,15 @@
 // Variables : CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DEPLOYMENT_ID, GITHUB_SHA, et en
 // option PUBLICATION_ID (identifiant de la publication demandée), PAGES_PROJECT (louismarie),
 // SITE_URL (https://<projet>.pages.dev par défaut).
+// DEPLOYMENT_ID est l'identifiant complet du déploiement (UUID), tel que l'étape d'envoi le
+// renvoie (`pages-deployment-id`) : jamais son préfixe court ni son adresse, jamais un
+// identifiant déduit de la liste des déploiements. Voir scripts/lib/deployment.mjs.
 // Le jeton n'est jamais affiché.
 import { appendFile, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createSafeFetch } from './lib/guarded-fetch.mjs';
+import { deploymentUrlFor, normalizeDeploymentId, requireDeploymentId } from './lib/deployment.mjs';
 import { normalizePublicationId } from './lib/publication.mjs';
 import { resolveAllowedUrl } from './lib/service-url.mjs';
 
@@ -123,8 +127,8 @@ async function main() {
   if (!/^[0-9a-f]{32}$/i.test(accountId)) throw new Error('CLOUDFLARE_ACCOUNT_ID doit être un identifiant de compte Cloudflare (32 caractères hexadécimaux).');
   const token = required('CLOUDFLARE_API_TOKEN');
   const project = process.env.PAGES_PROJECT || 'louismarie';
-  const deploymentId = required('DEPLOYMENT_ID');
-  if (!/^[0-9a-f]{8}$/.test(deploymentId)) throw new Error('DEPLOYMENT_ID doit être l’identifiant du déploiement Pages (8 caractères hexadécimaux).');
+  // Identifiant complet du déploiement : l'API Pages et Supabase n'en veulent qu'à lui.
+  const deploymentId = requireDeploymentId(process.env.DEPLOYMENT_ID);
   const commit = process.env.GITHUB_SHA || null;
 
   const local = JSON.parse(await readFile(path.join(OUT_DIR, 'build-info.json'), 'utf8'));
@@ -149,16 +153,16 @@ async function main() {
   );
   log('Cloudflare déclare le déploiement réussi, en production.');
 
-  // L'adresse testée est celle que Cloudflare attribue au déploiement, jamais une adresse reçue telle quelle.
-  let deploymentUrl;
-  try {
-    deploymentUrl = new URL(deployment.url);
-  } catch {
-    throw new Error('Cloudflare n’a pas indiqué l’adresse du déploiement.');
+  // Cloudflare répond bien pour le déploiement demandé, et l'adresse qu'il lui attribue porte
+  // le préfixe de son identifiant, sur le domaine du projet. Aucune adresse n'est recopiée.
+  if (normalizeDeploymentId(deployment.id) !== deploymentId) {
+    throw new Error(`Cloudflare a répondu pour le déploiement « ${String(deployment.id).slice(0, 36)} », pas pour « ${deploymentId} ».`);
   }
-  if (deploymentUrl.protocol !== 'https:' || !deploymentUrl.hostname.endsWith(`.${project}.pages.dev`)) {
-    throw new Error(`Adresse de déploiement inattendue (hôte « ${deploymentUrl.hostname} »).`);
+  const deploymentOrigin = deploymentUrlFor(deploymentId, deployment.url, project);
+  if (!deploymentOrigin) {
+    throw new Error(`Adresse de déploiement inattendue pour « ${deploymentId} » (hôte « ${String(deployment.url ?? '').slice(0, 80)} »).`);
   }
+  const deploymentUrl = new URL(deploymentOrigin);
   const site = await publicSiteUrl(process.env.SITE_URL || `https://${project}.pages.dev`);
   const siteFetch = await createSafeFetch([site.host]);
   const deploymentFetch = await createSafeFetch([deploymentUrl.host]);

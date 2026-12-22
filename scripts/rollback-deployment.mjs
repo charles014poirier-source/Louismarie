@@ -8,15 +8,19 @@
 // Le retour passe par l'API Cloudflare Pages : instantané, sans reconstruction. Il vise le
 // déploiement de production réussi qui précédait la version en ligne. Puis le site public doit
 // servir la fiche d'identité de cette version ; sans cela, le retour n'est pas déclaré fait.
+// La version en ligne est le déploiement canonique de la production, pas le plus récent de la
+// liste : après un retour arrière, le déploiement retiré reste le « dernier réussi ».
 //
 // Variables : CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID ; après `remember`,
 // PREVIOUS_DEPLOYMENT_ID, PREVIOUS_CONTENT_HASH, PREVIOUS_PUBLICATION_ID ; à la main,
-// DEPLOYMENT_ID (facultatif) désigne la version visée. PAGES_PROJECT (louismarie), SITE_URL.
+// DEPLOYMENT_ID (facultatif) désigne la version visée : identifiant complet du déploiement
+// (UUID, voir scripts/lib/deployment.mjs). PAGES_PROJECT (louismarie), SITE_URL.
 // Le jeton n'est jamais affiché.
 import { appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createSafeFetch } from './lib/guarded-fetch.mjs';
+import { normalizeDeploymentId } from './lib/deployment.mjs';
 import { fetchJson, publicSiteUrl, until } from './confirm-deployment.mjs';
 
 const API_HOST = 'api.cloudflare.com';
@@ -51,6 +55,18 @@ export function previousDeployment(deployments, currentId) {
   return sorted.slice(index + 1).find(isUsable) ?? null;
 }
 
+/**
+ * La version réellement en ligne sur la branche de production : le déploiement que Cloudflare
+ * désigne comme canonique. Après un retour arrière, le déploiement retiré reste le « dernier
+ * réussi » de la liste : le plus récent n'est donc pas forcément celui que le site sert.
+ * @param {any} canonical déploiement canonique du projet (`canonical_deployment`), ou `null`
+ * @param {any[]} deployments déploiements de production listés
+ */
+export function liveDeployment(canonical, deployments) {
+  if (isUsable(canonical)) return canonical;
+  return newestFirst(deployments).find(isUsable) ?? null;
+}
+
 /** La fiche servie est-elle bien celle de la version attendue ? */
 export function sameVersion(info, expected) {
   if (!info || typeof info !== 'object') return false;
@@ -78,6 +94,17 @@ async function listDeployments(apiFetch, { accountId, project, token }) {
   );
   if (!result.success) throw new Error(`API Cloudflare : ${result.errors?.map((error) => error.code).join(', ') ?? 'réponse en échec'}.`);
   return result.result ?? [];
+}
+
+// Déploiement que Cloudflare sert sur la branche de production (voir `liveDeployment`).
+async function fetchCanonicalDeployment(apiFetch, { accountId, project, token }) {
+  const result = await fetchJson(
+    apiFetch,
+    `https://${API_HOST}/client/v4/accounts/${accountId}/pages/projects/${encodeURIComponent(project)}`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+  if (!result.success) throw new Error(`API Cloudflare : ${result.errors?.map((error) => error.code).join(', ') ?? 'réponse en échec'}.`);
+  return result.result?.canonical_deployment ?? null;
 }
 
 async function describe(label, deployment, project) {
@@ -113,29 +140,41 @@ async function main() {
   const auth = { accountId, project, token };
 
   if (mode === 'remember') {
-    // La version en ligne, avant l'envoi : ce vers quoi on pourra revenir.
+    // La version en ligne, avant l'envoi : ce vers quoi on pourra revenir. C'est le déploiement
+    // que Cloudflare sert, pas le plus récent de la liste.
     const deployments = await listDeployments(apiFetch, auth);
-    const current = newestFirst(deployments).find(isUsable) ?? null;
-    const live = await fetchJson(siteFetch, `${site.origin}/build-info.json`, { headers: { 'cache-control': 'no-cache' } }).catch(() => null);
-    if (!current || !live) {
+    const current = liveDeployment(await fetchCanonicalDeployment(apiFetch, auth), deployments);
+    if (!current) {
       log('Aucune version en ligne identifiable : rien à quoi revenir si la première mise en ligne échoue.');
       await output([['known', 'false']]);
       return;
     }
-    log(`Version en ligne : déploiement ${current.id}, publication ${live.publicationId ?? 'non identifiée'}, empreinte ${String(live.contentHash ?? '').slice(0, 12)}…`);
+    // La fiche attendue après un retour est celle que ce déploiement sert lui-même.
+    const own = await describe('Version en ligne', current, project);
+    const live = await fetchJson(siteFetch, `${site.origin}/build-info.json`, { headers: { 'cache-control': 'no-cache' } }).catch(() => null);
+    const info = own ?? live;
+    if (!info) {
+      log('Fiche du build de la version en ligne illisible : rien à quoi vérifier un retour.');
+      await output([['known', 'false']]);
+      return;
+    }
+    if (own && live && own.contentHash !== live.contentHash) {
+      log(`ATTENTION : le site ${site.host} ne sert pas la version que Cloudflare désigne comme en ligne (empreintes ${String(live.contentHash ?? '').slice(0, 12)}… et ${String(own.contentHash ?? '').slice(0, 12)}…). Le retour viserait le déploiement ${current.id}.`);
+    }
+    log(`Version en ligne : déploiement ${current.id}, publication ${info.publicationId ?? 'non identifiée'}, empreinte ${String(info.contentHash ?? '').slice(0, 12)}…`);
     await output([
       ['known', 'true'],
       ['deployment_id', current.id],
-      ['content_hash', live.contentHash ?? ''],
-      ['publication_id', live.publicationId ?? ''],
-      ['commit', live.commit ?? ''],
+      ['content_hash', info.contentHash ?? ''],
+      ['publication_id', info.publicationId ?? ''],
+      ['commit', info.commit ?? ''],
     ]);
     return;
   }
 
   // `restore` (après un envoi non confirmé) ou manuel : désigner la version visée.
   const deployments = await listDeployments(apiFetch, auth);
-  const current = newestFirst(deployments).find(isUsable) ?? null;
+  const current = liveDeployment(await fetchCanonicalDeployment(apiFetch, auth), deployments);
   let target;
   let expected = {};
   if (mode === 'restore') {
@@ -143,7 +182,9 @@ async function main() {
     expected = { contentHash: process.env.PREVIOUS_CONTENT_HASH || '', publicationId: process.env.PREVIOUS_PUBLICATION_ID || '' };
     if (!target || !isUsable(target)) throw new Error('La version précédente notée avant l’envoi est introuvable ou inexploitable.');
   } else {
-    const asked = process.env.DEPLOYMENT_ID ? deployments.find((deployment) => deployment.id === process.env.DEPLOYMENT_ID) : null;
+    // Version désignée à la main : par son identifiant complet uniquement (scripts/lib/deployment.mjs).
+    const askedId = normalizeDeploymentId(process.env.DEPLOYMENT_ID);
+    const asked = askedId ? deployments.find((deployment) => deployment.id === askedId) : null;
     target = asked ?? (current ? previousDeployment(deployments, current.id) : null);
   }
   if (current) await describe('Version en ligne', current, project);

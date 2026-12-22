@@ -18,6 +18,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createSafeFetch } from './lib/guarded-fetch.mjs';
+import { normalizeDeploymentId } from './lib/deployment.mjs';
 import { refusalText } from './lib/deploy-state.mjs';
 import { normalizePublicationId, signedCallbackHeaders } from './lib/publication.mjs';
 import { resolveServiceUrl } from './lib/service-url.mjs';
@@ -74,7 +75,9 @@ async function localBuildInfo() {
  * @param {{ contentHash: string | null, snapshotHash?: string | null }} info
  */
 export function statusPayload(mode, env, info) {
-  const deploymentId = env.DEPLOYMENT_ID && /^[0-9a-f]{8}$/.test(env.DEPLOYMENT_ID) ? env.DEPLOYMENT_ID : null;
+  // Identifiant complet du déploiement (UUID), tel que l'étape d'envoi le renvoie ; absent ou
+  // malformé, il n'est pas retransmis.
+  const deploymentId = normalizeDeploymentId(env.DEPLOYMENT_ID);
   const base = {
     publication_id: normalizePublicationId(env.PUBLICATION_ID),
     trigger: 'workflow_dispatch',
@@ -149,6 +152,12 @@ async function main() {
   }
 
   const payload = statusPayload(mode, process.env, await localBuildInfo());
+  if (payload.status === 'success' && payload.cloudflare.deployment_id === null) {
+    // Sans identifiant de déploiement, la fonction refuserait « success » et la publication
+    // resterait « building » : on l'arrête ici, en le disant.
+    console.error("::error::Mise en ligne confirmée sans identifiant du déploiement (DEPLOYMENT_ID absent ou malformé) : l'état « success » ne peut pas être transmis. Vérifier la sortie « pages-deployment-id » de l'étape d'envoi.");
+    process.exit(1);
+  }
   const service = await resolveServiceUrl(projectUrl);
   const safeFetch = await createSafeFetch([service.host], 15_000);
   const stop = (message) => {

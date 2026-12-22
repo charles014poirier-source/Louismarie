@@ -86,9 +86,16 @@ Trois règles à retenir :
 | --- | --- | --- | --- |
 | `publication_id` | UUID v4, en minuscules | l'administration (bouton « Publier ») | entrée du workflow, `build-info.json`, `site_state.publication_id` |
 | exécution GitHub | chaîne de chiffres | GitHub (`GITHUB_RUN_ID`) | `site_state.github_run_id`, lien vers le journal |
-| déploiement Cloudflare | 8 caractères hexadécimaux | Cloudflare (`pages-deployment-id`) | `site_state.cloudflare_deployment_id`, `site_state.last_deploy_id` |
+| déploiement Cloudflare | UUID (36 caractères) | Cloudflare, renvoyé par l'étape d'envoi (`pages-deployment-id`) | `site_state.cloudflare_deployment_id`, `site_state.last_deploy_id` |
 
 L'administration les montre, lorsqu'ils sont connus, sous « Suivi de la dernière publication ».
+
+À ne pas confondre avec l'identifiant du déploiement : son **préfixe court** (ses 8 premiers
+caractères, aussi la première étiquette de son adresse `https://<préfixe>.<projet>.pages.dev`)
+et son **adresse** (sortie `deployment-url`). Les scripts n'utilisent que l'identifiant complet :
+`confirm-deployment.mjs` le valide avant tout appel, relit le déploiement par l'API et vérifie
+que l'adresse attribuée porte son préfixe (`scripts/lib/deployment.mjs`). Aucun identifiant n'est
+jamais déduit de la liste des déploiements.
 
 ### Statuts de `site_state.last_deploy_status`
 
@@ -225,7 +232,8 @@ Exigé pour tout appel (`400 invalid_payload` sinon) : `publication_id` (UUID v4
 `status` parmi `building`, `success`, `failed`, et **`github.run_id` : une chaîne de chiffres**.
 Si `trigger`, `github.workflow` ou `cloudflare.project` sont présents, ils doivent valoir
 `workflow_dispatch`, `publish.yml`, `louismarie`. `cloudflare.deployment_id` : absent, ou de 8 à
-64 caractères (`A-Za-z0-9-`). `detail` : 300 caractères au plus, jamais de secret.
+64 caractères (`A-Za-z0-9-`) ; le workflow y met l'identifiant complet du déploiement (UUID).
+`detail` : 300 caractères au plus, jamais de secret.
 `finished_at` : date interprétable.
 
 Pour `success` en plus : `cloudflare.deployment_id`, `finished_at`, et `content_hash` et
@@ -431,7 +439,7 @@ raison ; si le retour échoue lui-même, la raison invite à intervenir dans Clo
    CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… node scripts/rollback-deployment.mjs --apply   # retour + vérification
    ```
    Sans `DEPLOYMENT_ID`, la version visée est la dernière version de production réussie avant
-   celle en ligne.
+   celle en ligne. `DEPLOYMENT_ID` désigne une version par son identifiant complet (UUID).
 
 **Après un retour manuel, la base n'est pas prévenue** : `deploy-status` refuse toute modification
 d'une publication terminée (`409 finished`). L'administration continue donc de montrer la

@@ -144,6 +144,10 @@ jobs:
             --commit-hash=${{ github.sha }}
             --commit-dirty=false
 
+      # `pages-deployment-id` est l'identifiant complet du déploiement (UUID). Le script le
+      # valide avant tout appel, relit le déploiement par l'API et n'accepte son adresse que si
+      # elle porte le préfixe de cet identifiant : ni préfixe court, ni adresse, ni identifiant
+      # déduit de la liste des déploiements (scripts/lib/deployment.mjs).
       - name: Confirmer que le site en ligne sert bien cette publication
         id: confirm
         env:
